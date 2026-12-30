@@ -61,28 +61,28 @@ Building : naviable.id`);
         break;
 
       case 'naviable':
-        appendOutput(`naviable.id — Currently Building (On Build)
-Curated student competition directory & team-finder platform
-for SMA, SMK, MA, and college students in Indonesia.
+        appendOutput(`naviable.id (on build)
+Competition directory and team finder for SMA, SMK, MA,
+and college students in Indonesia.
 URL: https://naviable.id`);
         break;
 
       case 'projects':
-        appendOutput(`Selected Work:
-0. naviable.id   [ON BUILD] Student competitions & team finder
-1. Aeterna AI    Waste forecasting (FastAPI, Chronos T5)
-2. PyKasi        Bekasi-dialect language (Python PLY Lex-Yacc)
-3. QR Attendance School attendance scanner (Flask, TiDB)
-4. TV Slideshow  RPL digital signage (HTML, JS)`);
+        appendOutput(`Projects:
+0. naviable.id   [on build] competition board & team finder
+1. Aeterna AI    waste forecasting (FastAPI, Chronos T5)
+2. PyKasi        Bekasi-slang toy language (Python, PLY)
+3. QR Attendance student check-in scanner (Flask, TiDB)
+4. TV Slideshow  department TV display (HTML, JS)`);
         break;
 
       case 'experience':
         appendOutput(`Experience:
 - Garuda Hacks      : Partnership (Dec 2026 - Present)
-- Hack Club         : Co-Organizer / Project Officer (Sep 2026 - Nov 2026)
+- Hack Club         : Co-Organizer / Project Officer (Sep - Nov 2026)
 - CV Mandiri Utama  : System Developer & Inventory Specialist (2026 - Present)
 - Unit Produksi RPL : Developer / Member (2025 - Present)
-- Cosmic Security   : Volunteer Staff / Community Contributor (2026 - Present)`);
+- Cosmic Security   : Volunteer Staff (2026 - Present)`);
         break;
 
       case 'awards':
