@@ -1,19 +1,31 @@
 /**
- * Navigation & Active Scroll Spy Controller
+ * Navigation, Scroll Spy & Mobile Drawer Controller
  */
-
-/* ==========================================================================
-   2. NAVBAR ACTIVE SCROLL SPY & MOBILE MENU
-   ========================================================================== */
 function initNavbarScrollSpy() {
   const navLinks = document.querySelectorAll('.nav-link');
-  const sections = document.querySelectorAll('section[id], header[id]');
+  const sections = document.querySelectorAll('section[id], div[id="github"]');
+  const mobileBtn = document.getElementById('mobile-menu-btn');
+  const mobileDrawer = document.getElementById('mobile-nav-drawer');
 
-  window.addEventListener('scroll', () => {
+  if (mobileBtn && mobileDrawer) {
+    mobileBtn.addEventListener('click', () => {
+      const isOpen = mobileDrawer.classList.toggle('open');
+      mobileBtn.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    mobileDrawer.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => {
+        mobileDrawer.classList.remove('open');
+        mobileBtn.setAttribute('aria-expanded', 'false');
+      });
+    });
+  }
+
+  const updateActive = () => {
     let current = '';
-    const scrollPos = window.scrollY + 140;
+    const scrollPos = window.scrollY + 180;
 
-    sections.forEach(section => {
+    sections.forEach((section) => {
       const top = section.offsetTop;
       const height = section.offsetHeight;
       if (scrollPos >= top && scrollPos < top + height) {
@@ -21,11 +33,11 @@ function initNavbarScrollSpy() {
       }
     });
 
-    navLinks.forEach(link => {
-      link.classList.remove('active');
-      if (link.getAttribute('href') === `#${current}`) {
-        link.classList.add('active');
-      }
+    navLinks.forEach((link) => {
+      link.classList.toggle('active', link.getAttribute('href') === `#${current}`);
     });
-  }, { passive: true });
+  };
+
+  window.addEventListener('scroll', updateActive, { passive: true });
+  updateActive();
 }

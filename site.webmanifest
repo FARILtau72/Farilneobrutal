@@ -1,11 +1,11 @@
 {
-  "name": "Faril Putra Pratama · Software Developer & AI Explorer",
-  "short_name": "FarilDev",
-  "description": "Portfolio of Faril Putra Pratama (FARILtau72) — Software Developer, Backend Builder, and AI Explorer based in Bekasi, Indonesia.",
+  "name": "Faril Putra Pratama · Software Developer & Builder",
+  "short_name": "Faril Pratama",
+  "description": "Portfolio of Faril Putra Pratama (FARILtau72) — Building naviable.id, Partnership @ Garuda Hacks, Co-Organizer @ Hack Club (Sep–Nov 2026).",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#2563EB",
+  "background_color": "#ffffff",
+  "theme_color": "#0a0a0a",
   "icons": [
     {
       "src": "./assets/favicon.svg",

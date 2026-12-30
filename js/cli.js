@@ -1,13 +1,10 @@
 /**
- * Interactive CLI Terminal Drawer
+ * Interactive CLI Terminal Drawer ($ faril --cli)
  */
-
-/* ==========================================================================
-   10. INTERACTIVE CLI DRAWER ($ faril --cli)
-   ========================================================================== */
 function initCliDrawer() {
   const drawer = document.getElementById('cli-drawer');
   const triggerBtn = document.getElementById('cli-trigger-btn');
+  const footerTrigger = document.getElementById('footer-cli-btn');
   const closeBtn = document.getElementById('cli-close-btn');
   const input = document.getElementById('cli-input');
   const output = document.getElementById('cli-output');
@@ -22,9 +19,9 @@ function initCliDrawer() {
   }
 
   if (triggerBtn) triggerBtn.addEventListener('click', toggleCli);
+  if (footerTrigger) footerTrigger.addEventListener('click', toggleCli);
   if (closeBtn) closeBtn.addEventListener('click', toggleCli);
 
-  // Keyboard shortcut Ctrl+/ to toggle CLI
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey && e.key === '/') {
       e.preventDefault();
@@ -35,98 +32,102 @@ function initCliDrawer() {
   });
 
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      const val = input.value.trim().toLowerCase();
-      input.value = '';
-      if (!val) return;
+    if (e.key !== 'Enter') return;
+    const val = input.value.trim().toLowerCase();
+    input.value = '';
+    if (!val) return;
 
-      appendOutput(`$ ${val}`, 'text-cyan-400 font-semibold');
+    appendOutput(`$ ${val}`, 'cmd');
 
-      switch (val) {
-        case 'help':
-          appendOutput(`Available commands:
-  - about       : Faril's background & positioning
-  - projects    : Core projects & hackathon entries
-  - skills      : Current technical stack & toolbox
-  - experience  : Real roles & operational work
-  - awards      : Verifiable honors & scholarships
-  - contact     : Email and verified handles
-  - clear       : Clear the console
-  - exit        : Close CLI drawer`);
-          break;
+    switch (val) {
+      case 'help':
+        appendOutput(`Commands:
+  about        background & current focus
+  naviable     currently building project
+  experience   work, events & community roles
+  projects     flagship work & hackathon entries
+  awards       verifiable honors & scholarships
+  skills       stack & tools
+  contact      links & email
+  clear        clear terminal
+  exit         close drawer`);
+        break;
 
-        case 'about':
-          appendOutput(`Faril Putra Pratama (FARILtau72)
-Location: Bekasi, Indonesia
-Student @ SMKS Taruna Bangsa (Rekayasa Perangkat Lunak)
-Focus: Python, Backend Engineering, AI & Smart Systems.`);
-          break;
+      case 'about':
+        appendOutput(`Faril Putra Pratama (FARILtau72)
+Location : Bekasi, Indonesia
+School   : SMKS Taruna Bangsa (Software Engineering)
+Building : naviable.id`);
+        break;
 
-        case 'projects':
-          appendOutput(`Featured Work:
-1. AETERNA AI   - Waste Generation Forecasting (Chronos T5, FastAPI)
-2. PyKasi       - Bekasi Slang Language (Python PLY Lexer/Parser)
-3. QR Attendance- Student Management & QR Scanner (Flask, TiDB)
-4. TV Slideshow - Digital Signage for SMKS Taruna Bangsa`);
-          break;
+      case 'naviable':
+        appendOutput(`naviable.id — Currently Building (On Build)
+Curated student competition directory & team-finder platform
+for SMA, SMK, MA, and college students in Indonesia.
+URL: https://naviable.id`);
+        break;
 
-        case 'skills':
-          appendOutput(`Languages : Python, JavaScript, HTML, CSS
+      case 'projects':
+        appendOutput(`Selected Work:
+0. naviable.id   [ON BUILD] Student competitions & team finder
+1. Aeterna AI    Waste forecasting (FastAPI, Chronos T5)
+2. PyKasi        Bekasi-dialect language (Python PLY Lex-Yacc)
+3. QR Attendance School attendance scanner (Flask, TiDB)
+4. TV Slideshow  RPL digital signage (HTML, JS)`);
+        break;
+
+      case 'experience':
+        appendOutput(`Experience:
+- Garuda Hacks      : Partnership (Dec 2026 - Present)
+- Hack Club         : Co-Organizer / Project Officer (Sep 2026 - Nov 2026)
+- CV Mandiri Utama  : System Developer & Inventory Specialist (2026 - Present)
+- Unit Produksi RPL : Developer / Member (2025 - Present)
+- Cosmic Security   : Volunteer Staff / Community Contributor (2026 - Present)`);
+        break;
+
+      case 'awards':
+        appendOutput(`Milestones:
+- 3rd Place — Hacktivate 2026 (Aeterna AI · Kalla Institute)
+- Finalist  — AI Open Innovation Challenge 2026 (Pemprov DKI & PresUniv)
+- 100% Scholarship — CodeLamp IT Auditor (93.45 / 100 · MASTERED)
+- #2 HTML Developer in Bekasi (Stardev Verified)
+- Silver Medal — Informatics Computing 2024 (MTs Annajah)`);
+        break;
+
+      case 'skills':
+        appendOutput(`Languages : Python, JavaScript, HTML, CSS
 Backend   : FastAPI, Flask, REST APIs
-AI / Data : Scikit-learn, Pandas, Machine Learning
-Databases : MariaDB, MongoDB, TiDB, MySQL, SQLite
+AI / Data : Scikit-learn, Chronos T5, Pandas, NumPy, PLY
+Databases : MariaDB, MySQL, TiDB, SQLite, MongoDB
 Tools     : Git, GitHub, Postman, Vercel, Google Cloud`);
-          break;
+        break;
 
-        case 'experience':
-          appendOutput(`Experience Timeline:
-- CV Mandiri Utama : System Developer & Inventory Specialist (2026-Present)
-- Unit Produksi RPL: Developer / Member @ SMKS Taruna Bangsa (2025-Present)
-- Cosmic Security  : Volunteer Staff / Community Contributor (2026-Present)`);
-          break;
+      case 'contact':
+        appendOutput(`Email    : farilpratamap@gmail.com
+GitHub   : https://github.com/FARILtau72
+LinkedIn : https://www.linkedin.com/in/faril-putra-pratama-81561a280
+Web      : https://naviable.id`);
+        break;
 
-        case 'awards':
-          appendOutput(`Verified Honors:
-- 🥉 3rd Place - Hacktivate 2026 (AETERNA AI - Kalla Institute)
-- 🥈 Silver Medal - Informatics Computing 2024 (MTs Annajah)
-- Finalist - AI Open Innovation Challenge 2026 (Pemprov DKI & PresUniv)
-- Top #2 HTML Developer in Bekasi (Stardev Verified Index)
-- 100% Scholarship Recipient @ CodeLamp (Score: 93.45 / 100 - MASTERED)
-- Certified: Belajar Dasar AI @ Dicoding x Google Cloud Partner`);
-          break;
+      case 'clear':
+        output.innerHTML = '';
+        return;
 
-        case 'contact':
-          appendOutput(`Reach Out:
-- Email   : farilpratamap@gmail.com
-- GitHub  : https://github.com/FARILtau72
-- LinkedIn: https://www.linkedin.com/in/faril-putra-pratama-81561a280
-- Location: Bekasi, Indonesia`);
-          break;
+      case 'exit':
+        drawer.classList.remove('active');
+        return;
 
-        case 'clear':
-          output.innerHTML = '';
-          return;
-
-        case 'exit':
-          drawer.classList.remove('active');
-          return;
-
-        case 'sudo':
-          appendOutput('Permission denied: You are a guest in Faril\'s digital laboratory :)');
-          break;
-
-        default:
-          appendOutput(`Command not found: "${val}". Type "help" for a list of available commands.`, 'text-rose-400');
-          break;
-      }
-
-      output.scrollTop = output.scrollHeight;
+      default:
+        appendOutput(`Unknown command: "${val}". Type "help".`, 'err');
+        break;
     }
+
+    output.scrollTop = output.scrollHeight;
   });
 
-  function appendOutput(text, cssClass = 'text-slate-300') {
+  function appendOutput(text, kind = '') {
     const div = document.createElement('div');
-    div.className = `whitespace-pre-wrap my-1 font-mono text-xs ${cssClass}`;
+    div.className = `cli-line ${kind}`.trim();
     div.textContent = text;
     output.appendChild(div);
   }
