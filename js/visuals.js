@@ -255,25 +255,45 @@ function initFooterDots() {
 function initHalftoneBackdrop() {
   const canvas = document.getElementById('playground-halftone');
   if (!canvas) return;
+  const stage = canvas.closest('.playground-stage') || canvas.parentElement;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx || !stage) return;
 
-  function draw() {
+  const spacing = 14;
+  let w = 0;
+  let h = 0;
+  let isVisible = true;
+  let rafId = null;
+
+  const pointer = { x: -9999, y: -9999, tx: -9999, ty: -9999, active: false, strength: 0 };
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = canvas.clientWidth || 1200;
-    const h = canvas.clientHeight || 460;
+    w = stage.clientWidth || canvas.clientWidth || 1200;
+    h = stage.clientHeight || canvas.clientHeight || 460;
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (reduceMotion) drawFrame(0);
+  }
+
+  function drawFrame(now) {
     ctx.clearRect(0, 0, w, h);
 
-    const isDark = document.documentElement.classList.contains('dark');
-    ctx.fillStyle = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(10,10,10,0.13)';
+    const t = now * 0.0014;
+    pointer.x += (pointer.tx - pointer.x) * 0.14;
+    pointer.y += (pointer.ty - pointer.y) * 0.14;
+    const targetStrength = pointer.active ? 1 : 0;
+    pointer.strength += (targetStrength - pointer.strength) * 0.08;
 
-    const spacing = 14;
+    const isDark = document.documentElement.classList.contains('dark');
+    const rgb = isDark ? '255,255,255' : '10,10,10';
+
     const cx = w / 2;
     const cy = h / 2;
-    const maxD = Math.hypot(cx, cy);
+    const maxD = Math.hypot(cx, cy) || 1;
+    const hoverRadius = 160;
 
     for (let y = spacing / 2; y < h; y += spacing) {
       for (let x = spacing / 2; x < w; x += spacing) {
@@ -281,9 +301,25 @@ function initHalftoneBackdrop() {
         const dy = y - cy;
         const dist = Math.hypot(dx, dy);
         const angle = Math.atan2(dy, dx);
-        const swirl = Math.sin(dist * 0.032 - angle * 3) * 0.5 + 0.5;
-        const fade = Math.min(1, Math.max(0.15, (dist / maxD) * 1.15));
-        const r = Math.max(0.5, swirl * fade * 2.5);
+
+        // Animation 1: autonomous rotating spiral halftone wave
+        const swirl = Math.sin(dist * 0.032 - angle * 3 - t * 1.1) * 0.5 + 0.5;
+        const fade = Math.min(1, Math.max(0.18, (dist / maxD) * 1.18));
+        let r = Math.max(0.55, swirl * fade * 2.5);
+        let alpha = isDark ? 0.06 + swirl * fade * 0.14 : 0.05 + swirl * fade * 0.13;
+
+        // Animation 2: cursor-reactive swell and contrast ripple
+        if (pointer.strength > 0.01) {
+          const pDist = Math.hypot(x - pointer.x, y - pointer.y);
+          if (pDist < hoverRadius) {
+            const p = (1 - pDist / hoverRadius) * pointer.strength;
+            const ease = p * p;
+            r += ease * 2.2;
+            alpha += ease * (isDark ? 0.36 : 0.32);
+          }
+        }
+
+        ctx.fillStyle = `rgba(${rgb}, ${Math.min(0.65, alpha).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.fill();
@@ -291,10 +327,48 @@ function initHalftoneBackdrop() {
     }
   }
 
-  draw();
-  window.addEventListener('resize', draw, { passive: true });
-  const observer = new MutationObserver(draw);
+  function loop(now) {
+    if (!isVisible) {
+      rafId = null;
+      return;
+    }
+    drawFrame(now);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  stage.addEventListener('pointermove', (e) => {
+    const rect = stage.getBoundingClientRect();
+    pointer.tx = e.clientX - rect.left;
+    pointer.ty = e.clientY - rect.top;
+    if (!pointer.active) {
+      pointer.x = pointer.tx;
+      pointer.y = pointer.ty;
+    }
+    pointer.active = true;
+  });
+
+  stage.addEventListener('pointerleave', () => {
+    pointer.active = false;
+  });
+
+  resize();
+  window.addEventListener('resize', resize, { passive: true });
+
+  const observer = new MutationObserver(() => {
+    if (reduceMotion) drawFrame(0);
+  });
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+  if (!reduceMotion) {
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        isVisible = entries[0].isIntersecting;
+        if (isVisible && !rafId) rafId = requestAnimationFrame(loop);
+      }, { threshold: 0.01 });
+      io.observe(stage);
+    }
+    rafId = requestAnimationFrame(loop);
+  }
 }
 
 function initCommunityDither() {
