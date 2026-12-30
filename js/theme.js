@@ -1,19 +1,14 @@
 /**
  * Dark / Light Mode Theme Controller
+ * Light-first to match the editorial monochrome architecture.
  */
-
-/* ==========================================================================
-   12. THEME CONTROLLER (Dark / Light Mode)
-   ========================================================================== */
 function initThemeToggle() {
   const themeToggleBtn = document.getElementById('theme-toggle-btn');
   const moonIcon = document.querySelector('.theme-icon-moon');
   const sunIcon = document.querySelector('.theme-icon-sun');
 
-  // Check saved theme or system preference
   const savedTheme = localStorage.getItem('faril_theme');
-  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const initialTheme = savedTheme ? savedTheme : (prefersDark ? 'dark' : 'light');
+  const initialTheme = savedTheme === 'dark' ? 'dark' : 'light';
 
   function applyTheme(theme) {
     if (theme === 'dark') {
