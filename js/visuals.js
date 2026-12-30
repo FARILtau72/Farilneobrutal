@@ -1,12 +1,13 @@
 /**
- * Editorial Visual Systems (netra.sh-inspired):
- * - Dot-matrix "F" Hero SVG
- * - Halftone dot backdrop canvas
+ * Visual Systems:
+ * - Hero dot-matrix "F" SVG (autonomous pulse wave + cursor ripple)
+ * - Footer dot-grid canvas (autonomous shimmering wave + cursor ripple)
+ * - Playground halftone dot canvas
  * - Community dark tile pixel dither canvas
- * - Subtle hover text-scramble on CTA buttons
+ * - Hover text-scramble on CTA buttons
  * - Single-open FAQ accordion
  * - naviable.id feature preview tabs
- * - Interactive On-Build prompt card
+ * - Interactive spotlight prompt card
  */
 
 function initHeroDotMatrix() {
@@ -32,15 +33,15 @@ function initHeroDotMatrix() {
   ];
 
   const ns = 'http://www.w3.org/2000/svg';
-  const cols = 13;
   const rows = 13;
+  const cols = 13;
   const gapX = 33;
   const gapY = 33;
   const offsetX = 26;
   const offsetY = 22;
 
   svg.innerHTML = '';
-  const circles = [];
+  const dots = [];
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -51,54 +52,204 @@ function initHeroDotMatrix() {
       circle.setAttribute('cx', cx);
       circle.setAttribute('cy', cy);
 
+      let baseR = 3.5;
       if (val === 2) {
-        circle.setAttribute('r', '9.5');
+        baseR = 9.5;
         circle.setAttribute('fill', '#0a0a0a');
         circle.setAttribute('data-tone', 'ink');
-        circle.setAttribute('data-base-r', '9.5');
       } else if (val === 1) {
-        circle.setAttribute('r', '6.5');
+        baseR = 6.5;
         circle.setAttribute('fill', '#d4d4d4');
         circle.setAttribute('data-tone', 'mid');
-        circle.setAttribute('data-base-r', '6.5');
       } else {
-        circle.setAttribute('r', '3.5');
         circle.setAttribute('fill', '#e5e5e5');
         circle.setAttribute('data-tone', 'soft');
-        circle.setAttribute('data-base-r', '3.5');
       }
 
+      circle.setAttribute('r', String(baseR));
       svg.appendChild(circle);
-      circles.push({ el: circle, cx, cy, val });
+      dots.push({ el: circle, cx, cy, r, c, val, baseR, curR: baseR, curOpacity: 1 });
     }
   }
 
-  // Subtle hover proximity scaling (respects reduced motion)
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduceMotion) return;
 
+  let pointer = { x: -9999, y: -9999, active: false };
+  let isVisible = true;
+  let rafId = null;
+
   svg.addEventListener('pointermove', (e) => {
     const rect = svg.getBoundingClientRect();
-    const mx = ((e.clientX - rect.left) / rect.width) * 448;
-    const my = ((e.clientY - rect.top) / rect.height) * 440;
-
-    circles.forEach(({ el, cx, cy, val }) => {
-      const dist = Math.hypot(cx - mx, cy - my);
-      if (dist < 85) {
-        const boost = (1 - dist / 85) * (val === 2 ? 2.4 : 1.8);
-        const baseR = parseFloat(el.getAttribute('data-base-r'));
-        el.setAttribute('r', (baseR + boost).toFixed(2));
-      } else {
-        el.setAttribute('r', el.getAttribute('data-base-r'));
-      }
-    });
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 448;
+    pointer.y = ((e.clientY - rect.top) / rect.height) * 440;
+    pointer.active = true;
   });
 
   svg.addEventListener('pointerleave', () => {
-    circles.forEach(({ el }) => {
-      el.setAttribute('r', el.getAttribute('data-base-r'));
-    });
+    pointer.active = false;
   });
+
+  function render(now) {
+    if (!isVisible) {
+      rafId = null;
+      return;
+    }
+
+    const t = now * 0.0022;
+    for (let i = 0; i < dots.length; i++) {
+      const d = dots[i];
+
+      // Animation 1: autonomous diagonal breathing wave
+      const wave = Math.sin(d.r * 0.45 + d.c * 0.35 - t);
+      const ambientBoost = d.val === 2 ? wave * 0.9 : d.val === 1 ? wave * 0.85 : wave * 0.55;
+      const ambientOpacity = d.val === 2 ? 0.92 + wave * 0.08 : 0.72 + wave * 0.25;
+
+      // Animation 2: cursor proximity ripple
+      let cursorBoost = 0;
+      let cursorOpacity = 0;
+      if (pointer.active) {
+        const dist = Math.hypot(d.cx - pointer.x, d.cy - pointer.y);
+        if (dist < 105) {
+          const strength = 1 - dist / 105;
+          const ease = strength * strength;
+          cursorBoost = ease * (d.val === 2 ? 3.2 : 3.6);
+          cursorOpacity = ease * 0.28;
+        }
+      }
+
+      const targetR = Math.max(1.8, d.baseR + ambientBoost + cursorBoost);
+      const targetOpacity = Math.min(1, Math.max(0.35, ambientOpacity + cursorOpacity));
+
+      // Smooth lerp damping
+      d.curR += (targetR - d.curR) * 0.16;
+      d.curOpacity += (targetOpacity - d.curOpacity) * 0.16;
+
+      d.el.setAttribute('r', d.curR.toFixed(2));
+      d.el.setAttribute('opacity', d.curOpacity.toFixed(2));
+    }
+
+    rafId = requestAnimationFrame(render);
+  }
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      isVisible = entries[0].isIntersecting;
+      if (isVisible && !rafId) rafId = requestAnimationFrame(render);
+    }, { threshold: 0.05 });
+    io.observe(svg);
+  }
+
+  rafId = requestAnimationFrame(render);
+}
+
+function initFooterDots() {
+  const canvas = document.getElementById('footer-dots');
+  if (!canvas) return;
+  const footer = canvas.closest('.site-footer');
+  const ctx = canvas.getContext('2d');
+  if (!ctx || !footer) return;
+
+  const spacing = 16;
+  let width = 0;
+  let height = 0;
+  let isVisible = true;
+  let rafId = null;
+
+  const pointer = { x: -9999, y: -9999, tx: -9999, ty: -9999, active: false, strength: 0 };
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = footer.clientWidth || window.innerWidth;
+    height = footer.clientHeight || 420;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (reduceMotion) drawFrame(0);
+  }
+
+  function drawFrame(now) {
+    ctx.clearRect(0, 0, width, height);
+    const t = now * 0.0016;
+
+    // Smoothly track cursor
+    pointer.x += (pointer.tx - pointer.x) * 0.14;
+    pointer.y += (pointer.ty - pointer.y) * 0.14;
+    const targetStrength = pointer.active ? 1 : 0;
+    pointer.strength += (targetStrength - pointer.strength) * 0.08;
+
+    const radius = 150;
+    const cols = Math.ceil(width / spacing);
+    const rows = Math.ceil(height / spacing);
+
+    for (let r = 0; r <= rows; r++) {
+      const y = r * spacing + 8;
+      for (let c = 0; c <= cols; c++) {
+        const x = c * spacing + 8;
+
+        // Animation 1: autonomous diagonal shimmering wave
+        const wave = Math.sin(x * 0.017 + y * 0.021 - t * 1.35) * 0.5 + 0.5;
+        const sparkle = Math.pow(Math.max(0, Math.sin(c * 0.65 - r * 0.4 + t * 0.9)), 6);
+        let alpha = 0.055 + wave * 0.09 + sparkle * 0.09;
+        let dotR = 0.95 + wave * 0.25 + sparkle * 0.25;
+
+        // Animation 2: cursor-reactive brighten & scale ripple
+        if (pointer.strength > 0.01) {
+          const dist = Math.hypot(x - pointer.x, y - pointer.y);
+          if (dist < radius) {
+            const p = (1 - dist / radius) * pointer.strength;
+            const ease = p * p;
+            alpha += ease * 0.62;
+            dotR += ease * 1.45;
+          }
+        }
+
+        ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.88, alpha).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, dotR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function loop(now) {
+    if (!isVisible) {
+      rafId = null;
+      return;
+    }
+    drawFrame(now);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  footer.addEventListener('pointermove', (e) => {
+    const rect = footer.getBoundingClientRect();
+    pointer.tx = e.clientX - rect.left;
+    pointer.ty = e.clientY - rect.top;
+    if (!pointer.active) {
+      pointer.x = pointer.tx;
+      pointer.y = pointer.ty;
+    }
+    pointer.active = true;
+  });
+
+  footer.addEventListener('pointerleave', () => {
+    pointer.active = false;
+  });
+
+  resize();
+  window.addEventListener('resize', resize, { passive: true });
+
+  if (!reduceMotion) {
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        isVisible = entries[0].isIntersecting;
+        if (isVisible && !rafId) rafId = requestAnimationFrame(loop);
+      }, { threshold: 0.01 });
+      io.observe(footer);
+    }
+    rafId = requestAnimationFrame(loop);
+  }
 }
 
 function initHalftoneBackdrop() {
@@ -273,40 +424,40 @@ function initSpotlightPrompt() {
 
   const knowledge = {
     naviable: {
-      prompt: 'What are you currently building on naviable.id?',
-      tag: 'ON BUILD · naviable.id',
-      en: 'naviable.id is a curated student competition directory and team-finder platform for SMA, SMK, MA, and college students in Indonesia. Every registration link is checked manually, plus it includes an SMK major filter, free/national filters, and a cross-school team finder.',
-      id: 'naviable.id adalah platform kurasi info lomba dan cari tim untuk pelajar SMA/SMK/MA hingga mahasiswa di Indonesia. Semua tautan pendaftaran dicek satu per satu, dilengkapi filter jurusan SMK, filter lomba gratis, dan pencarian teman tim lintas sekolah.'
+      prompt: 'What is naviable.id?',
+      tag: 'naviable.id',
+      en: 'A competition directory and team finder for SMA, SMK, MA, and college students in Indonesia. Registration links are checked before listing, with filters by SMK major, free entry, and a team finder across schools.',
+      id: 'Tempat cari info lomba dan teman tim lintas sekolah buat SMA, SMK, MA, sampai mahasiswa. Semua link daftar dicek dulu, lengkap sama filter jurusan SMK dan lomba gratis.'
     },
     garuda: {
-      prompt: 'Tell me about your role at Garuda Hacks',
-      tag: 'DEC 2026 — PRESENT · GARUDA HACKS',
-      en: 'At Garuda Hacks (Dec 2026 — Present), I serve on the Partnership team — reaching out to and securing sponsors, communities, and strategic partners to support the hackathon.',
-      id: 'Di Garuda Hacks (Des 2026 — sekarang), saya bergabung di tim Partnership — mencari dan menjalin kerja sama dengan sponsor, komunitas, serta mitra untuk mendukung terselenggaranya acara Garuda Hacks.'
+      prompt: 'What do you do at Garuda Hacks?',
+      tag: 'Garuda Hacks · Dec 2026 - Present',
+      en: 'I handle partnerships. Mostly finding and reaching out to sponsors, communities, and partners who want to support the event.',
+      id: 'Di Garuda Hacks saya pegang partnership. Tugasnya nyari dan ngontak sponsor atau mitra buat mendukung jalannya acara.'
     },
     hackclub: {
-      prompt: 'What did you do at Hack Club?',
-      tag: 'SEP 2026 — NOV 2026 · HACK CLUB',
-      en: 'I was a Co-Organizer at Hack Club from September to November 2026, acting as Project Officer — drafting the full event rundown and ensuring every session and segment ran smoothly on schedule.',
-      id: 'Saya menjadi Co-Organizer di Hack Club (September – November 2026) sebagai Project Officer — menyusun rundown acara serta memastikan seluruh rangkaian kegiatan berjalan sesuai semestinya.'
+      prompt: 'What was your role at Hack Club?',
+      tag: 'Hack Club · Sep - Nov 2026',
+      en: 'Co-Organizer and Project Officer. I wrote the event rundown and kept every part of the event running on time.',
+      id: 'Co-Organizer dan Project Officer. Bikin rundown acara dan mastiin semua rangkaian kegiatan jalan sesuai rencana.'
     },
     aeterna: {
-      prompt: 'How did Aeterna AI win 3rd place at Hacktivate 2026?',
-      tag: 'PROJECT · AETERNA AI',
-      en: 'Aeterna AI forecasts municipal waste generation across DKI Jakarta using FastAPI, Scikit-learn, and Chronos T5 time-series modeling to help optimize fleet dispatch. It won 3rd Place at Hacktivate 2026 (Kalla Institute) and reached Finalist at AI Open Innovation Challenge 2026.',
-      id: 'Aeterna AI memprediksi volume timbulan sampah di DKI Jakarta memakai FastAPI, Scikit-learn, dan Chronos T5 untuk mendukung penjadwalan armada. Proyek ini meraih Juara 3 Hacktivate 2026 (Kalla Institute) dan Finalis AI Open Innovation Challenge 2026.'
+      prompt: 'Tell me about Aeterna AI',
+      tag: 'Aeterna AI · 3rd Place Hacktivate 2026',
+      en: 'A waste volume forecasting app for DKI Jakarta built with FastAPI, Scikit-learn, and Chronos T5. Won 3rd Place at Hacktivate 2026 (Kalla Institute) and reached Finalist at AI Open Innovation Challenge 2026.',
+      id: 'Aplikasi prediksi volume sampah DKI Jakarta pakai FastAPI, Scikit-learn, dan Chronos T5. Juara 3 Hacktivate 2026 (Kalla Institute) dan Finalis AI Open Innovation Challenge 2026.'
     },
     pykasi: {
       prompt: 'What is PyKasi?',
-      tag: 'PROJECT · PYKASI',
-      en: 'PyKasi is an experimental programming language built from scratch in Python using PLY (Lex-Yacc) with custom tokenization, AST parsing, and Bekasi-dialect syntax keywords like bocah, cetak, kalo, and muter.',
-      id: 'PyKasi adalah bahasa pemrograman eksperimental yang dibuat dari nol memakai Python & PLY (Lex-Yacc) dengan sintaks berdialek Bekasi seperti bocah, cetak, kalo, dan muter.'
+      tag: 'PyKasi · Python PLY',
+      en: 'A toy programming language written in Python using PLY (Lex-Yacc). Keywords use Bekasi slang like bocah, cetak, kalo, and muter.',
+      id: 'Bahasa pemrograman iseng pakai Python dan PLY (Lex-Yacc). Keyword-nya pakai bahasa Bekasi kayak bocah, cetak, kalo, dan muter.'
     },
     stack: {
-      prompt: 'What stack do you usually ship with?',
-      tag: 'TOOLBOX · FARILtau72',
-      en: 'Mostly Python (FastAPI, Flask, PLY, Scikit-learn, Pandas), JavaScript/HTML/CSS for web products, SQL/NoSQL (MariaDB, MySQL, TiDB, SQLite, MongoDB), and Git/Vercel/Google Cloud for shipping.',
-      id: 'Utamanya Python (FastAPI, Flask, PLY, Scikit-learn, Pandas), JavaScript/HTML/CSS untuk produk web, basis data MariaDB/MySQL/TiDB/SQLite/MongoDB, serta Git/Vercel/Google Cloud.'
+      prompt: 'What stack do you usually use?',
+      tag: 'Tools & stack',
+      en: 'Python (FastAPI, Flask, PLY, Scikit-learn, Pandas), JavaScript/HTML/CSS, SQL/NoSQL (MariaDB, MySQL, TiDB, SQLite, MongoDB), Git, Vercel, and Google Cloud.',
+      id: 'Python (FastAPI, Flask, PLY, Scikit-learn, Pandas), JavaScript/HTML/CSS, database (MariaDB, MySQL, TiDB, SQLite, MongoDB), Git, Vercel, dan Google Cloud.'
     }
   };
 

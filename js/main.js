@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof initNavbarScrollSpy === 'function') initNavbarScrollSpy();
 
   if (typeof initHeroDotMatrix === 'function') initHeroDotMatrix();
+  if (typeof initFooterDots === 'function') initFooterDots();
   if (typeof initHalftoneBackdrop === 'function') initHalftoneBackdrop();
   if (typeof initCommunityDither === 'function') initCommunityDither();
   if (typeof initScrambleButtons === 'function') initScrambleButtons();
